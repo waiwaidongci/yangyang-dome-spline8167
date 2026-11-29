@@ -45,6 +45,18 @@ curl --fail http://127.0.0.1:18253/api/auth/login \
 
 批准后可从 `GET /api/runs/{id}/release/feature-vector` 获取可选列特征投影。下游可按 `mode=all|routine|review` 筛选，并以 `limit` 和 `offset` 分页。每次分页都返回发布批次 SHA-256。
 
+## 整场曝光预算
+
+按角段给整场演出设曝光上限。片段匀速扫完自己的角度范围，其曝光（`cd*s/m^2`）为区间内样条均值乘以播放时长，即 `(1/(b-a))·∫L(θ)dθ · T`。
+
+- 审核员用 `POST /api/exposure/curves` 把已批准作业的样条固化为一个曲线版本；同一作业重复提交返回同一版本，最新版本即"当前曲线"。
+- 用 `PUT /api/exposure/segments/{id}` 定义角段（`start_deg`、`end_deg`、`cap_exposure_cd_s_m2`），用 `POST /api/exposure/clips` 录入片段（所属角段、角度范围、`original_duration_s`、`floor_duration_s`），片段范围必须落在角段内。
+- 分析员用 `POST /api/exposure/claims` 领用片段（`count` 与可选 `segment_id`，须带 `Idempotency-Key`）。领取时冻结当前曲线与核发时长，按"原曲线 × 核发时长"占额；实播不得超过核发时长。
+- 播放后用 `POST /api/exposure/receipts` 按 `clip_no` 回执 `actual_duration_s`，按实播时长结算；乱序回执照收，同一片段重复回执不重复占额。
+- 换版或结算后，待领片段以**当前曲线**按各角段统一比例缩短 `original_duration_s`，在满足上限的前提下尽量少缩；任一片段缩到低于 `floor_duration_s` 即停止领取（`GET /api/exposure/budget` 返回 `halted` 与原因）。
+- `GET /api/exposure/clips/{clip_no}` 按片段号回读核发曲线与时长；`GET /api/exposure/budget` 返回各角段余额、比例和待领片段计划。
+- 领用写操作在事务内共用同一把咨询锁，并发领取共享余额；重复 `Idempotency-Key` 不重复占额。
+
 ## 观测与算法
 
 每行均需提供批次内唯一的 `id`。范围、参数默认值和错误由 `/api/workflow` 与 API 共同约束。

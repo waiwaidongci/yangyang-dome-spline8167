@@ -9,6 +9,7 @@ TEAM = '营盘科学馆天象厅光学组'
 WORKFLOW = '换投影灯后沿穹顶偏角逐点测亮度，拼缝附近曲率变化较大。全局多项式会牵动其他角度，边缘外推不稳定，暗区与读数误差也容易混淆。'
 DOWNSTREAM = '向拼缝调参程序交付可复用样条系数、测点误差以及边缘复测位置。'
 RESOURCE = 'dome-luminance-reads'
+EXPOSURE_RESOURCE = 'exposure'
 SAMPLE_FILE = 'dome-ring-b-cal-08.csv'
 MIN_ROWS = 35
 
